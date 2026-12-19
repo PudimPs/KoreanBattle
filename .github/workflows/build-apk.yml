@@ -1,44 +1,57 @@
 name: Gerar APK
-
 on:
   push:
     branches:
       - '**'
   workflow_dispatch:
-
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Instalar dependencias
-        run: npm install
-
+        run: |
+          npm install
+          python -m pip install Pillow
       - name: Criar projeto Android
         run: |
           npx cap add android
-          # deixa o jogo sempre em pe (retrato)
           sed -i 's/android:configChanges=/android:screenOrientation="portrait" android:configChanges=/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
-
+      - name: Aplicar icone Melingo
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps
+          photo = next(Path('.').glob('Imagem do ChatGPT*.png'))
+          icon = ImageOps.fit(Image.open(photo).convert('RGB'), (512, 512), centering=(0.5, 0.52))
+          res = Path('android/app/src/main/res')
+          for old in res.rglob('ic_launcher*'):
+              if old.is_file():
+                  old.unlink()
+          for density, size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              folder = res / ('mipmap-' + density)
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ['ic_launcher.png','ic_launcher_round.png']:
+                  icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / name)
+          PY
       - name: Compilar APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: KoreanBattle-apk
+          name: Melingo-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
