@@ -1,0 +1,9 @@
+{
+  "appId": "com.koreanbattle.game",
+  "appName": "Korean Battle",
+  "webDir": "www",
+  "backgroundColor": "#111111",
+  "android": {
+    "allowMixedContent": false
+  }
+}

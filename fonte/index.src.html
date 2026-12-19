@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Korean Battle</title>
+<style>
+:root { --ink:#1b1f3b; --paper:#eef4ff; --pad:#1d2140; --gray:#e9e9ee; --red:#ff4d6d; --violet:#6a4cff; --sun:#ffd23f; --pink:#ff4d8d; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+html, body { margin:0; height:100%; background:#bcd9ff; color:var(--ink); overscroll-behavior:none;
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif; }
+#app { position:relative; height:100vh; height:100dvh; max-width:480px; margin:0 auto; background:var(--paper); overflow:hidden; }
+.screen { position:absolute; inset:0; display:none; flex-direction:column; }
+.screen.active { display:flex; }
+.hangul { font-family:"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo","Nanum Gothic",sans-serif; }
+
+.btn { border:3px solid var(--ink); background:var(--sun); color:var(--ink); border-radius:14px 6px 16px 8px / 8px 16px 6px 14px;
+  padding:10px 16px; font-weight:800; font-size:16px; box-shadow:3px 4px 0 var(--ink); font-family:inherit; cursor:pointer; }
+.btn:active { transform:translate(2px,3px); box-shadow:1px 1px 0 var(--ink); }
+.btn.dark { background:var(--violet); color:#fff; box-shadow:3px 4px 0 var(--ink); }
+.btn.small { padding:6px 10px; font-size:14px; }
+.btn[disabled] { opacity:.45; }
+
+/* ---------- TITULO */
+#title { align-items:center; justify-content:center; text-align:center; padding:24px; background:linear-gradient(180deg,#6ec3ff 0%,#d6f0ff 52%,#b9f0c2 100%); }
+#title .tri1 { position:absolute; left:0; top:0; width:0; height:0; border-left:0 solid transparent; border-right:150px solid transparent; border-bottom:210px solid #242424; transform:rotate(180deg) scaleX(-1); opacity:.0; }
+#title h1 { margin:0; font-size:44px; letter-spacing:1px; line-height:1; font-weight:900; text-shadow:3px 3px 0 var(--pink); }
+#title .sub { font-size:22px; margin:6px 0 14px; font-weight:700; letter-spacing:6px; }
+#title .duel { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:0; height:36vh; max-height:300px; margin:8px 0 18px; }
+#title .duel img { height:100%; width:auto; }
+#title .duel img.egg { height:92%; margin-left:-14px; }
+#title .hello { font-size:16px; margin-bottom:12px; font-weight:700; min-height:22px; }
+#title .row { display:flex; gap:12px; justify-content:center; }
+
+/* ---------- MAPA */
+.topbar { display:flex; align-items:center; gap:10px; padding:12px 14px 8px; background:#fff1b8; border-bottom:3px solid var(--ink); }
+.topbar .who { flex:1; min-width:0; }
+.topbar .who b { display:block; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.xpbar { height:12px; border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:#fff; margin-top:4px; }
+.xpbar i { display:block; height:100%; background:linear-gradient(90deg,var(--pink),var(--sun)); width:0; transition:width .4s; }
+.lvl { font-weight:900; font-size:13px; }
+#mapList { flex:1; overflow-y:auto; padding:12px 14px 24px; }
+.day { border:3px solid var(--ink); border-radius:16px 8px 18px 8px / 8px 18px 8px 16px; background:#fff; padding:12px 12px 14px; margin-bottom:14px; box-shadow:4px 5px 0 var(--ink); }
+.day.locked { opacity:.6; filter:grayscale(.7); }
+.day h3 { display:flex; align-items:center; gap:8px; }
+.dot { display:inline-block; width:16px; height:16px; border-radius:50%; background:var(--dc,#6a4cff); border:3px solid var(--ink); }
+.day h3 { margin:0 0 4px; font-size:18px; }
+.day .letters { font-size:24px; letter-spacing:6px; margin-bottom:10px; word-break:break-all; }
+.trail { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.node { width:52px; text-align:center; }
+.node button { width:50px; height:50px; border-radius:50%; border:3px solid var(--ink); background:#fff; font-weight:900; font-size:17px; box-shadow:2px 3px 0 var(--ink); font-family:inherit; }
+.node button.boss { background:var(--dc,#6a4cff); color:#fff; box-shadow:2px 3px 0 var(--ink); }
+.node button.next { animation:pulse 1.2s infinite; }
+.node button[disabled] { background:#ddd; color:#888; box-shadow:none; }
+.node .st { font-size:13px; letter-spacing:1px; height:16px; color:#f59f00; }
+@keyframes pulse { 0%,100% { transform:scale(1) } 50% { transform:scale(1.1) } }
+.mapfoot { display:flex; gap:10px; padding:10px 14px 14px; border-top:3px solid var(--ink); background:#fff1b8; }
+.mapfoot .btn { flex:1; padding:10px 6px; }
+.final { text-align:center; font-weight:800; padding:6px 0 0; }
+
+/* ---------- ALFABETO */
+#chart .body { flex:1; overflow-y:auto; padding:12px 14px; }
+.tabs { display:flex; gap:6px; padding:10px 14px 0; flex-wrap:wrap; }
+.tabs button { flex:1; min-width:54px; padding:6px 0; border:3px solid var(--ink); border-radius:10px; background:#fff; font-weight:800; font-family:inherit; }
+.tabs button.on { background:var(--violet); color:#fff; }
+.grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px; }
+.card { border:3px solid var(--ink); border-radius:14px; background:#fff; padding:8px 0; text-align:center; font-family:inherit; }
+.card .ch { font-size:34px; line-height:1.1; }
+.card .rm { font-size:13px; font-weight:800; }
+.card.sel { background:var(--violet); color:#fff; }
+.detail { border:3px solid var(--ink); border-radius:16px; background:#fff; padding:10px; margin-top:12px; text-align:center; }
+.detail canvas { width:180px; height:180px; background:var(--pad); border-radius:12px; display:block; margin:6px auto; }
+.detail .big { font-size:54px; line-height:1; }
+
+/* ---------- BATALHA */
+#battle { background:var(--paper); }
+#scene { position:relative; flex:1; min-height:0; overflow:hidden; }
+#sceneCv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#hud { position:absolute; left:0; right:0; top:0; z-index:5; display:flex; align-items:center; gap:8px; padding:8px 10px; pointer-events:none; }
+#hud > * { pointer-events:auto; }
+#hearts { font-size:24px; letter-spacing:1px; color:var(--red); text-shadow:1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; min-width:118px; }
+#hearts .off { color:#fff; text-shadow:-1px -1px 0 #111, 1px 1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111; }
+#bname { flex:1; text-align:center; font-weight:900; font-size:15px; text-shadow:0 0 4px #fff, 0 0 4px #fff; }
+#banner { position:absolute; left:0; right:0; top:15%; text-align:center; font-size:30px; font-weight:900; pointer-events:none; opacity:0; color:var(--sun); text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),3px 3px 0 var(--ink); }
+#banner.show { animation:banner 1.3s ease-out; }
+@keyframes banner { 0% { opacity:0; transform:scale(.6) } 15% { opacity:1; transform:scale(1.1) } 80% { opacity:1 } 100% { opacity:0; transform:scale(1) } }
+#padWrap { height:39%; min-height:230px; background:var(--pad); border-top:4px solid var(--ink); display:flex; flex-direction:column; }
+#toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 10px 6px; color:#fff; }
+#prompt { flex:1 1 100%; min-width:0; display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px; }
+#promptSound { background:#fff; color:#4b34c9; border-radius:12px; padding:4px 12px; font-size:20px; min-width:70px; text-align:center; white-space:nowrap; }
+#speakBtn { border:2px solid #fff; background:transparent; color:#fff; border-radius:10px; font-size:18px; padding:2px 8px; }
+#toolbar .btn { flex:1; padding:7px 6px; font-size:14px; background:var(--sun); box-shadow:2px 3px 0 #000; border-color:#fff; }
+#toolbar .btn.go { background:var(--pink); color:#fff; }
+#padBox { position:relative; flex:1; min-height:0; }
+#padCv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+#toast { position:absolute; left:10px; right:10px; top:6px; text-align:center; color:#fff; font-weight:800; font-size:15px; pointer-events:none; opacity:0; transition:opacity .2s; text-shadow:0 1px 2px #000; }
+#toast.show { opacity:1; }
+
+/* ---------- MODAL */
+.modal { position:absolute; inset:0; z-index:20; display:none; align-items:center; justify-content:center; background:rgba(17,17,17,.62); padding:18px; }
+.modal.show { display:flex; }
+.mcard { width:100%; max-width:380px; background:#fff; border:4px solid var(--ink); border-radius:20px 8px 22px 8px / 8px 22px 8px 20px; padding:18px 16px; box-shadow:6px 7px 0 var(--ink); text-align:center; max-height:92%; overflow-y:auto; }
+.mcard h2 { margin:0 0 8px; font-size:24px; }
+.mcard p { margin:6px 0; line-height:1.35; }
+.mcard .btns { display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+.stars { font-size:40px; letter-spacing:6px; color:#ffb300; }
+.newl { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:10px 0; }
+.newl button { border:3px solid var(--ink); background:#fff; border-radius:14px; padding:6px 12px; font-family:inherit; text-align:center; }
+.newl .c { font-size:38px; line-height:1.1; display:block; }
+.newl .r { font-size:14px; font-weight:800; }
+label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:2px dashed #ccc; font-weight:700; text-align:left; }
+input[type=text] { font:inherit; font-size:18px; padding:8px 10px; border:3px solid var(--ink); border-radius:10px; width:100%; margin-top:8px; }
+select { font:inherit; padding:6px; border:2px solid var(--ink); border-radius:8px; }
+
+.eggmsg { min-height:26px; margin-top:10px; font-weight:900; font-size:20px; color:var(--pink); }
+.love { font-size:32px; color:var(--pink); text-shadow:2px 2px 0 var(--ink); margin:4px 0 0; }
+.bigheart { font-size:84px; line-height:1.1; animation:pulse 1s infinite; }
+.rainheart { position:absolute; bottom:-40px; z-index:30; pointer-events:none; animation:rise linear forwards; }
+@keyframes rise { 0% { transform:translateY(0) rotate(-10deg); opacity:0 } 10% { opacity:1 } 100% { transform:translateY(-110vh) rotate(14deg); opacity:.9 } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="title" class="screen active">
+    <h1>KOREAN<br>BATTLE</h1>
+    <div class="sub hangul">한글 배틀</div>
+    <div class="duel"><img id="titleHero" alt=""><img id="titleEgg" class="egg" alt=""></div>
+    <div class="hello" id="hello"></div>
+    <div class="row"><button class="btn dark" id="playBtn">JOGAR</button><button class="btn" id="setBtn0">⚙</button></div>
+  </section>
+
+  <section id="map" class="screen">
+    <div class="topbar">
+      <div class="who"><b id="mapName">Aprendiz</b>
+        <div class="xpbar"><i id="xpFill"></i></div></div>
+      <div class="lvl" id="mapLvl">Nv 1</div>
+      <button class="btn small" id="setBtn1">⚙</button>
+    </div>
+    <div id="mapList"></div>
+    <div class="mapfoot">
+      <button class="btn" id="chartBtn">📖 Alfabeto</button>
+      <button class="btn" id="backTitle">⌂ Início</button>
+    </div>
+  </section>
+
+  <section id="chart" class="screen">
+    <div class="topbar"><button class="btn small" id="chartBack">← Voltar</button><div class="who"><b>Alfabeto e treino</b></div></div>
+    <div class="tabs" id="chartTabs"></div>
+    <div class="body">
+      <div class="grid" id="chartGrid"></div>
+      <div class="detail" id="detail" style="display:none">
+        <div class="big hangul" id="dBig"></div>
+        <div><b id="dRom"></b></div>
+        <canvas id="dCv" width="360" height="360"></canvas>
+        <div class="btns" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn small" id="dSpeak">🔊 Ouvir</button>
+          <button class="btn small" id="dAnim">▶ Como escrever</button>
+        </div>
+      </div>
+      <div class="btns" style="display:flex;justify-content:center;margin-top:14px">
+        <button class="btn dark" id="practiceBtn">Treinar este dia (sem perder vidas)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="battle" class="screen">
+    <div id="scene">
+      <canvas id="sceneCv"></canvas>
+      <div id="hud"><div id="hearts"></div><div id="bname"></div><button class="btn small" id="pauseBtn">Pausa</button></div>
+      <div id="banner"></div>
+    </div>
+    <div id="padWrap">
+      <div id="toolbar">
+        <div id="prompt"><span>Som:</span><span id="promptSound" class="hangul"></span><button id="speakBtn">🔊</button></div>
+        <button class="btn" id="clearBtn">Apagar</button>
+        <button class="btn" id="hintBtn">Dica</button>
+        <button class="btn go" id="goBtn">Atacar ✓</button>
+      </div>
+      <div id="padBox"><canvas id="padCv"></canvas><div id="toast" class="hangul"></div></div>
+    </div>
+  </section>
+
+  <div id="modal" class="modal"><div class="mcard" id="mcard"></div></div>
+</div>
+
+<!--ASSETS-->
+<!--JS-->
+</body>
+</html>
